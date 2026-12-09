@@ -49,8 +49,9 @@ Everything below is what it checks, written out.
 
 1. Prepare the release commit. `npm version <patch|minor|major> --no-git-tag-version` — no tag yet,
    step 3 makes it. In `CHANGELOG.md`, rename `## [Unreleased]` to `## [<version>] — <YYYY-MM-DD>`.
-   In `FUTURE.md`, point the **Live now** line at the new version.
-2. Commit those four files as `Release daymath <version>`, then push `master`.
+   In `FUTURE.md`, point the **Live now** line at the new version. On a new minor or major, move both
+   rows of the `SECURITY.md` table to the new line.
+2. Commit those files as `Release daymath <version>`, then push `master`.
 3. Cut the GitHub Release on that commit, tagged `v<version>`, with the changelog section as the
    notes. **This is what publishes `@leemr/daymath`**: `publish-github-packages.yml` fires on
    `release: published`.

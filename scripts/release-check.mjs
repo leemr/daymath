@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Is this tree ready to release, and what is the next step?
 //
-// The release is a seven-step order and the steps are not interchangeable. CONTRIBUTING.md holds the
+// The release is a five-step order and the steps are not interchangeable. CONTRIBUTING.md holds the
 // same order in prose, with the reasons. This reads the tree and says which step is next.
 //
 //   node scripts/release-check.mjs
@@ -53,9 +53,9 @@ const behind = run('git', ['rev-list', '--count', 'HEAD..origin/master']).out
 if (behind !== '0')
   block(`${behind} commit(s) behind origin/master, so pull before releasing`)
 
-// ─── the four files a release commit touches ────────────────────────────────
+// ─── the files a release commit touches ─────────────────────────────────────
 // Each is checked against the version in `package.json`, which is the one source. Checking them
-// against each other would pass a release where all four agree on the WRONG number.
+// against each other would pass a release where all of them agree on the WRONG number.
 const changelog = read('CHANGELOG.md')
 const stamped = new RegExp(
   `^## \\[${version.replaceAll('.', '\\.')}\\] — \\d{4}-\\d{2}-\\d{2}`,
@@ -65,6 +65,13 @@ const unreleased = /^## \[Unreleased\]/m.test(changelog)
 const liveNow = new RegExp(`daymath@${version.replaceAll('.', '\\.')}\``).test(
   read('FUTURE.md'),
 )
+// SECURITY.md names the supported minor line, so only a minor or major release edits it. It stayed
+// at 0.2.x through 0.3.0, 0.4.0 and 0.5.0, and 0.6.0 corrected it.
+const line = version.split('.').slice(0, 2).join('\\.')
+const security = read('SECURITY.md')
+const supported =
+  new RegExp(`^\\| ${line}\\.x\\s*\\| Yes`, 'm').test(security) &&
+  new RegExp(`^\\| < ${line}\\s*\\|`, 'm').test(security)
 
 // ─── what already exists elsewhere ──────────────────────────────────────────
 const tagged =
@@ -76,7 +83,7 @@ const whoami = run('npm', ['whoami'])
 // `npm whoami` is what names it, so it is asked here rather than after a failed publish.
 if (whoami.failed)
   block(
-    `npm is not authenticated: ${whoami.failed}\n      Fix the token BEFORE step 6. A stale one reports as a 404 on publish, not a 401.`,
+    `npm is not authenticated: ${whoami.failed}\n      Fix the token BEFORE step 4. A stale one reports as a 404 on publish, not a 401.`,
   )
 
 // ─── the order, and where this tree sits in it ──────────────────────────────
@@ -93,8 +100,8 @@ const released =
   ]).out !== ''
 
 steps.push([
-  `bump to ${version}, stamp CHANGELOG.md, point FUTURE.md at it`,
-  stamped && liveNow && !unreleased,
+  `bump to ${version}, stamp CHANGELOG.md, point FUTURE.md at it, and SECURITY.md on a new minor`,
+  stamped && liveNow && supported && !unreleased,
 ])
 steps.push([`commit as \`Release daymath ${version}\` and push master`, released])
 steps.push([
